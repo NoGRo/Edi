@@ -17,6 +17,7 @@ namespace Edi.Core.Gallery.Index
         private List<IndexGallery> Galleries = new List<IndexGallery>();
 
         internal int RetainedGalleryCount => Galleries.Count;
+        internal string OutputDirectory { get; set; } = Path.Combine(Edi.OutputDir, "Bundles");
 
 
         public GalleryBundler(ConfigurationManager configuration)
@@ -90,10 +91,17 @@ namespace Edi.Core.Gallery.Index
             var final = new Dictionary<string, FileInfo>();
 
             // Borrar solo el contenido de la carpeta bundles si existe, o crearla si no existe
-            var bundlesDir = Path.Combine(Edi.OutputDir, "Bundles");
+            var bundlesDir = OutputDirectory;
 
             var funscript = new FunScriptFile();
             funscript.actions = cmds.Select(x => new FunScriptAction { at = x.AbsoluteTime, pos = (int)Math.Round(x.Value) }).ToList();
+            if (Config.BundlePerGallery)
+            {
+                var version = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(funscript.actions))));
+                variant += $".{version}";
+                Galleries.ForEach(x => x.Bundle += $".{version}");
+            }
 
             var filePath = Path.Combine(bundlesDir, $"bundle.{variant}.funscript");
             funscript.Save(filePath);

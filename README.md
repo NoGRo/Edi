@@ -223,6 +223,8 @@ reaction_click
 
 #### `GalleryBundler` Section
 
+- `BundlePerGallery`: when `true`, creates one bundle per gallery containing all its variants (including `default`). Takes precedence over `BundleDefinition*.txt` and implies `DisableBundler` for existing on-demand device loading. Gallery reloads regenerate these bundles and remove obsolete files; content changes update the bundle identifier so devices upload the new script on playback. Missing variants fall back to `default`. Defaults to `false`.
+
 This section controls auto-repeat and timing between galleries. All values are in milliseconds.
 
 - `MinRepeatDuration`: minimum time before a command is resent to the device (e.g., Handy) during loop (increases bundle size).

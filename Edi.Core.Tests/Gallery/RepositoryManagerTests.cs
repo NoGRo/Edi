@@ -131,6 +131,100 @@ public class RepositoryManagerTests
         }
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task GalleryBundlesResolveVariantsAndRegenerateOnReload(bool perGallery, bool disableBundler)
+    {
+        var directory = CreateGalleryDirectory();
+        try
+        {
+            var configPath = Path.Combine(directory, "EdiConfig.json");
+            var configJson = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(configPath))!;
+            configJson["GalleryBundler"]!["BundlePerGallery"] = perGallery;
+            configJson["GalleryBundler"]!["DisableBundler"] = disableBundler;
+            File.WriteAllText(configPath, configJson.ToJsonString());
+            var configuration = new ConfigurationManager(configPath, Path.Combine(directory, "UserConfig.json"));
+            var definitions = new DefinitionRepository(configuration);
+            var bundler = new GalleryBundler(configuration)
+            {
+                OutputDirectory = Path.Combine(directory, "Bundles")
+            };
+            var variantPath = Path.Combine(directory, "scene.fast.funscript");
+            File.WriteAllText(variantPath,
+                """{"actions":[{"at":0,"pos":37},{"at":1000,"pos":37},{"at":2000,"pos":37}]}""");
+            File.Copy(Path.Combine(directory, "scene-two.funscript"), Path.Combine(directory, "scene-two.fast.funscript"));
+            File.WriteAllText(Path.Combine(directory, "BundleDefinition.txt"), "-custom\nscene\nscene-two");
+
+            var services = new ServiceCollection();
+            services.AddSingleton(configuration);
+            services.AddSingleton(definitions);
+            services.AddSingleton(bundler);
+            services.AddSingleton<ILogger<FunscriptRepository>>(NullLogger<FunscriptRepository>.Instance);
+            using var provider = services.BuildServiceProvider();
+            var manager = new RepositoryManager(provider, definitions);
+            await manager.ChangePath(directory);
+            var repository = await manager.GetRepositoryAsync<IndexRepository>();
+
+            var scene = repository.Get("scene", "default");
+            var fast = repository.Get("scene", "fast");
+            var hit = repository.Get("hit", "default");
+            Assert.Equal("fast", fast.Variant);
+            Assert.Contains(fast.Actions, action => action.pos == 37);
+            if (perGallery)
+                Assert.StartsWith("scene.", scene.Bundle);
+            else
+                Assert.Equal("custom", scene.Bundle);
+            Assert.Equal("default", repository.Get("hit", "fast").Variant);
+            Assert.Equal(perGallery, scene.Assets.Values.First().FullName == fast.Assets.Values.First().FullName);
+            Assert.Equal(perGallery, scene.Assets.Values.First().FullName != repository.Get("scene-two", "default").Assets.Values.First().FullName);
+            foreach (var format in new[] { "csv", "funscript" })
+            {
+                Assert.Equal(fast.Assets.Values.Single(x => x.Extension == $".{format}").FullName,
+                    repository.GetBundle($"{fast.Bundle}.fast", format).FullName);
+                Assert.True(repository.GetBundle($"{fast.Bundle}.fast", format).Exists);
+            }
+            if (perGallery)
+            {
+                Assert.True(Math.Abs(scene.StartTime - fast.StartTime) >= scene.Duration);
+                Assert.Equal(10, Directory.GetFiles(bundler.OutputDirectory).Length);
+                Assert.Equal(hit.Assets.Values.Single(x => x.Extension == ".csv").FullName,
+                    repository.GetBundle($"{hit.Bundle}.fast", "csv").FullName);
+            }
+
+            await manager.ChangePath(directory);
+            Assert.Equal(fast.Bundle, repository.Get("scene", "fast").Bundle);
+
+            File.WriteAllText(variantPath,
+                """{"actions":[{"at":0,"pos":73},{"at":1000,"pos":73},{"at":2000,"pos":73}]}""");
+            await manager.ChangePath(directory);
+            var updated = repository.Get("scene", "fast");
+            Assert.Equal(perGallery, updated.Bundle != fast.Bundle);
+            Assert.Equal(hit.Bundle, repository.Get("hit", "default").Bundle);
+            if (perGallery)
+                Assert.All(fast.Assets.Values, file => Assert.False(File.Exists(file.FullName)));
+            Assert.Contains(repository.Get("scene", "fast").Actions, action => action.pos == 73);
+            Assert.DoesNotContain(repository.Get("scene", "fast").Actions, action => action.pos == 37);
+            Assert.Contains("73", File.ReadAllText(repository.GetBundle($"{updated.Bundle}.fast", "funscript").FullName));
+
+            File.Delete(variantPath);
+            File.Delete(Path.Combine(directory, "hit.funscript"));
+            await manager.ChangePath(directory);
+            Assert.Equal("default", repository.Get("scene", "fast").Variant);
+            Assert.Null(repository.Get("hit", "default"));
+            if (perGallery)
+            {
+                Assert.Equal(8, Directory.GetFiles(bundler.OutputDirectory).Length);
+                Assert.All(hit.Assets.Values, file => Assert.False(File.Exists(file.FullName)));
+                var fallback = repository.Get("scene", "fast");
+                Assert.Equal(repository.GetBundle($"{fallback.Bundle}.default", "csv").FullName,
+                    repository.GetBundle($"{fallback.Bundle}.fast", "csv").FullName);
+            }
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
     [Fact]
     public void GalleryBundlerExpandsMaxTheElfFillerWithoutDuplicateTimes()
     {

@@ -8,8 +8,11 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi.Models;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 
 namespace Edi.Core
 {
@@ -27,10 +30,13 @@ namespace Edi.Core
 
             builder.WebHost.ConfigureKestrel(serverOptions =>
             {
-                serverOptions.Listen(IPAddress.Loopback, 5000);
-                if (useHttps)
-                    serverOptions.Listen(IPAddress.Loopback, 5001, listenOptions =>
-                        listenOptions.UseHttps("certificate.pfx", "password"));
+                foreach (var address in GetLocalNetworkAddresses())
+                {
+                    serverOptions.Listen(address, 5000);
+                    if (useHttps)
+                        serverOptions.Listen(address, 5001, listenOptions =>
+                            listenOptions.UseHttps("certificate.pfx", "password"));
+                }
             });
 
 
@@ -120,6 +126,36 @@ namespace Edi.Core
             var path = config.Get<GalleryConfig>().GalleryPath;
             return Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(
                 Path.GetDirectoryName(Path.GetFullPath(config.GamePathConfig))!, path));
+        }
+
+        private static IEnumerable<IPAddress> GetLocalNetworkAddresses()
+        {
+            yield return IPAddress.Loopback;
+
+            foreach (var networkInterface in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (networkInterface.OperationalStatus != OperationalStatus.Up ||
+                    networkInterface.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    continue;
+
+                foreach (var address in networkInterface.GetIPProperties().UnicastAddresses)
+                {
+                    if (address.Address.AddressFamily == AddressFamily.InterNetwork &&
+                        IsPrivateAddress(address.Address))
+                    {
+                        yield return address.Address;
+                    }
+                }
+            }
+        }
+
+        private static bool IsPrivateAddress(IPAddress address)
+        {
+            var bytes = address.GetAddressBytes();
+
+            return bytes[0] == 10 ||
+                bytes[0] == 192 && bytes[1] == 168 ||
+                bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31;
         }
     }
 }

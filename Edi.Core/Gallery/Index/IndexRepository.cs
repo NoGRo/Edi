@@ -46,7 +46,19 @@ namespace Edi.Core.Gallery.Index
         }
 
         public FileInfo GetBundle(string variant, string format)
-            => new FileInfo($"{Edi.OutputDir}/Bundles/bundle.{variant}.{format}");
+        {
+            if (BundlerConfig.BundlePerGallery)
+            {
+                foreach (var entry in Galleries)
+                {
+                    var gallery = entry.Value.Values.SelectMany(x => x)
+                        .FirstOrDefault(x => $"{x.Bundle}.{entry.Key}" == variant);
+                    if (gallery != null)
+                        return gallery.Assets.Values.First(x => x.Extension == $".{format}");
+                }
+            }
+            return new FileInfo(Path.Combine(Bundler.OutputDirectory, $"bundle.{variant}.{format}"));
+        }
 
         private void LoadGallery(string path)
         {
@@ -54,6 +66,26 @@ namespace Edi.Core.Gallery.Index
 
             Bundler.Clear();
             Galleries.Clear();
+            if (BundlerConfig.BundlePerGallery)
+            {
+                foreach (var group in funRepo.GetAll().GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    Bundler.Clear();
+                    var galleries = group.Select(x => Bundler.Add(x, group.Key)).ToList();
+                    Bundler.GenerateBundle($"{group.Key}.variants");
+                    foreach (var variant in GetVariants())
+                    {
+                        var gallery = galleries.FirstOrDefault(x => x.Variant == variant)
+                            ?? galleries.FirstOrDefault(x => x.Variant == "default");
+                        if (gallery == null)
+                            continue;
+                        if (!Galleries.ContainsKey(variant))
+                            Galleries.Add(variant, new(StringComparer.OrdinalIgnoreCase));
+                        Galleries[variant][group.Key] = new() { gallery };
+                    }
+                }
+                return;
+            }
             foreach (var variant in GetVariants())
             {
 
@@ -120,9 +152,9 @@ namespace Edi.Core.Gallery.Index
             }
         }
 
-        private static void ClearOutputDirectory()
+        private void ClearOutputDirectory()
         {
-            var bundlesDir = Path.Combine(Edi.OutputDir, "Bundles");
+            var bundlesDir = Bundler.OutputDirectory;
             if (Directory.Exists(bundlesDir))
             {
                 foreach (var file in Directory.GetFiles(bundlesDir))

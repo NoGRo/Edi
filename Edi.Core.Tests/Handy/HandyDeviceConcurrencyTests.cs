@@ -9,11 +9,14 @@ namespace Edi.Core.Tests.Handy;
 
 public class HandyDeviceConcurrencyTests
 {
-    [Fact]
-    public async Task DisabledBundlerIsReadyUntilAPlayStartsLoadingItsScript()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnDemandBundlerIsReadyUntilAPlayStartsLoadingItsScript(bool perGallery)
     {
         await using var rig = await PlayerTestRig.CreateAsync();
-        rig.Configuration.Get<GalleryBundlerConfig>().DisableBundler = true;
+        rig.Configuration.Get<GalleryBundlerConfig>().DisableBundler = !perGallery;
+        rig.Configuration.Get<GalleryBundlerConfig>().BundlePerGallery = perGallery;
         var repository = CreateIndexRepository(rig);
         var gallery = new IndexGallery
         {

@@ -108,11 +108,14 @@ public class AutoBlowProviderTests
         Assert.Equal(3, handler.Requests.Count);
     }
 
-    [Fact]
-    public async Task DisabledBundlerIsReadyUntilAPlayStartsLoadingItsScript()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnDemandBundlerIsReadyUntilAPlayStartsLoadingItsScript(bool perGallery)
     {
         await using var rig = await PlayerTestRig.CreateAsync();
-        rig.Configuration.Get<GalleryBundlerConfig>().DisableBundler = true;
+        rig.Configuration.Get<GalleryBundlerConfig>().DisableBundler = !perGallery;
+        rig.Configuration.Get<GalleryBundlerConfig>().BundlePerGallery = perGallery;
         var repository = new IndexRepository(
             rig.Configuration,
             new GalleryBundler(rig.Configuration),

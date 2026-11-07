@@ -27,9 +27,9 @@ namespace Edi.Core
 
             builder.WebHost.ConfigureKestrel(serverOptions =>
             {
-                serverOptions.Listen(IPAddress.Loopback, 5000);
+                serverOptions.ListenLocalhost(5000);
                 if (useHttps)
-                    serverOptions.Listen(IPAddress.Loopback, 5001, listenOptions =>
+                    serverOptions.ListenLocalhost(5001, listenOptions =>
                         listenOptions.UseHttps("certificate.pfx", "password"));
             });
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analyze Funscripts & Media"
+  short_description: "Analyze and chapter funscript media libraries"
+  default_prompt: "Use $analyze-funscripts to analyze and chapter my funscripts with paired local media."

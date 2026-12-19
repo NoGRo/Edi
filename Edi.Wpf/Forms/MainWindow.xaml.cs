@@ -27,6 +27,7 @@ using Edi.Core.Device.Buttplug;
 using Edi.Core.Device.EStim;
 using Edi.Core.Device.Handy;
 using Edi.Core.Device.Interfaces;
+using Edi.Core.Device.Lovense;
 using Edi.Core.Device.OSR;
 using Edi.Core.Device.DgLab;
 using Edi.Core.Gallery;
@@ -54,6 +55,7 @@ namespace Edi.Forms
         public GalleryConfig galleryConfig;
         public HandyConfig handyConfig;
         public ButtplugConfig buttplugConfig;
+        public LovenseConfig lovenseConfig;
         public EStimConfig estimConfig;
         public OSRConfig osrConfig;
         public DgLabConfig dgLabConfig;
@@ -68,6 +70,7 @@ namespace Edi.Forms
             handyConfig = edi.ConfigurationManager.Get<HandyConfig>();
             galleryConfig = edi.ConfigurationManager.Get<GalleryConfig>();
             buttplugConfig = edi.ConfigurationManager.Get<ButtplugConfig>();
+            lovenseConfig = edi.ConfigurationManager.Get<LovenseConfig>();
             estimConfig = edi.ConfigurationManager.Get<EStimConfig>();
             osrConfig = edi.ConfigurationManager.Get<OSRConfig>();
             dgLabConfig = edi.ConfigurationManager.Get<DgLabConfig>();
@@ -90,6 +93,7 @@ namespace Edi.Forms
                 config = config,
                 handyConfig = handyConfig,
                 buttplugConfig = buttplugConfig,
+                lovenseConfig = lovenseConfig,
                 galleryConfig = galleryConfig,
                 estimConfig = estimConfig,
                 osrConfig = osrConfig,
@@ -276,6 +280,8 @@ namespace Edi.Forms
         private async void DeviceCollector_OnUnloadDevice(IDevice device, List<IDevice> devices)
         {
             await Task.Delay(1000);
+            if (_isCloseCleanupRunning)
+                return;
             await Dispatcher.InvokeAsync(() =>
             {
                 DevicesGrid.ItemsSource = GetVisibleDevices();
@@ -288,6 +294,8 @@ namespace Edi.Forms
         private async void DeviceCollector_OnloadDeviceAsync(IDevice device, List<IDevice> devices)
         {
             await Task.Delay(500);
+            if (_isCloseCleanupRunning)
+                return;
 
             await Dispatcher.InvokeAsync(() =>
             {
@@ -808,6 +816,8 @@ namespace Edi.Forms
             }
 
             _isCloseCleanupRunning = true;
+            edi.DeviceCollector.OnloadDevice -= DeviceCollector_OnloadDeviceAsync;
+            edi.DeviceCollector.OnUnloadDevice -= DeviceCollector_OnUnloadDevice;
             timer.Dispose();
             UnregisterHotKey(
                 new WindowInteropHelper(this).Handle,

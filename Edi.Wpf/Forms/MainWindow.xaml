@@ -176,6 +176,12 @@
                         <TextBox Text="{Binding buttplugConfig.Url}" ToolTip="Buttplug/Intiface Desktop server address"/>
                     </DockPanel>
                     <DockPanel Margin="0,2">
+                        <Label Content="Lovense:" Width="85" VerticalAlignment="Center"/>
+                        <CheckBox Content="Detect BLE" Height="23" VerticalAlignment="Center"
+                                  VerticalContentAlignment="Center" IsChecked="{Binding lovenseConfig.Enabled, Mode=TwoWay}"
+                                  ToolTip="Connect Lovense devices through native Bluetooth. Reconnect devices after changing this option."/>
+                    </DockPanel>
+                    <DockPanel Margin="0,2">
                         <Label Content="E-Stim Device:" Width="85" VerticalAlignment="Center"/>
                         <ComboBox Name="audioDevicesComboBox" 
                                   DisplayMemberPath="name" 

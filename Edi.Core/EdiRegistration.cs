@@ -5,6 +5,7 @@ using Edi.Core.Device.EStim;
 using Edi.Core.Device.DgLab;
 using Edi.Core.Device.Handy;
 using Edi.Core.Device.Interfaces;
+using Edi.Core.Device.Lovense;
 using Edi.Core.Device.OSR;
 using Edi.Core.Device.Simulator;
 using Edi.Core.Funscript;
@@ -56,6 +57,7 @@ namespace Edi.Core
             services.AddTransient<RecorderDevice>();
 
             services.AddSingleton<IDeviceProvider, ButtplugProvider>();
+            services.AddSingleton<IDeviceProvider, LovenseProvider>();
             services.AddSingleton<IDeviceProvider, AutoBlowProvider>();
             services.AddHandy();
             services.AddSingleton<IDeviceProvider, OSRProvider>();

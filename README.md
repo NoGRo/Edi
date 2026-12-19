@@ -176,6 +176,18 @@ Each output must be calibrated separately for the current electrodes and
 placement. New channels start with a zero power range and cannot energize until
 configured.
 
+##### Native Lovense Bluetooth (Windows x64)
+
+Enable **Lovense → Detect BLE** in Connection Settings and select **Reconnect Devices**. EDI includes the [official Lovense Windows BLE DLL](https://developer.lovense.com/docs/game-engine-plugins/windows_ble), version 1.2, and the manufacturer's capability catalog, version 1.6. Power on the toys and close other applications using their Bluetooth connections before discovering them.
+
+Supported functions come from the vendor's device catalog. Independent vibration motors (such as Gemini's two motors) appear as separate EDI devices with their own variants, channels and ranges. Vibration, suction and rotation prefer their corresponding funscript axes. A default-axis funscript can drive any of these functions.
+
+Solace Pro follows timed funscripts by streaming interpolated positions within the configured range. Each seek starts at the corresponding position in the script. The original Solace approximates strokes with its speed and three depth settings. EDI derives the depth from the travel between reversals and the speed from the duration of that movement. Its hardware controls the direction and phase. Other thrusting toys use the script's movement speed where the SDK exposes speed control.
+
+The `Lovense` section of `UserConfig.json` controls discovery and reconnection (`Enabled`, `DiscoverySeconds`, `ReconnectSeconds`). `CommandIntervalMilliseconds` defaults to 60 for scalar functions, and `PositionCommandIntervalMilliseconds` defaults to 100 for position control. Discovery and SDK notifications are reported in the existing EDI log.
+
+To update the SDK and capability catalog from Lovense, run `./scripts/Update-LovenseSdk.ps1` from the repository root and rebuild EDI.
+
 ---
 ### Multi-Channel System (Beta)
 

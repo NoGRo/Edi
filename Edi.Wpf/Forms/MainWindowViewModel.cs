@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Edi.Core.Device.Interfaces;
 using Edi.Core.Device.Handy;
 using Edi.Core.Device.Buttplug;
+using Edi.Core.Device.Lovense;
 using Edi.Core.Device.EStim;
 using Edi.Core.Device.OSR;
 using Edi.Core.Device.DgLab;
@@ -60,6 +61,13 @@ namespace Edi.Forms
         {
             get => _buttplugConfig;
             set { _buttplugConfig = value; OnPropertyChanged(nameof(buttplugConfig)); }
+        }
+
+        private LovenseConfig _lovenseConfig;
+        public LovenseConfig lovenseConfig
+        {
+            get => _lovenseConfig;
+            set { _lovenseConfig = value; OnPropertyChanged(nameof(lovenseConfig)); }
         }
 
         private EStimConfig _estimConfig;

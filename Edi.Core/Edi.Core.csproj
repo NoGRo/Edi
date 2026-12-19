@@ -57,4 +57,11 @@
               GrpcServices="None" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Device\Lovense\LovenseToySupportConfig.csv" />
+    <Content Include="Device\Lovense\LovenseBLE_Lib.dll" Link="LovenseBLE_Lib.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             Pack="true" PackagePath="runtimes/win-x64/native/" />
+  </ItemGroup>
+
 </Project>
